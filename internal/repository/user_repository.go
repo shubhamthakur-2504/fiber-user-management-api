@@ -64,20 +64,27 @@ func (r *UserRepository) Delete(ctx context.Context, id int64) error {
     return err
 }
 
-func (r *UserRepository) List(ctx context.Context) ([]*User, error) {
-    query := `SELECT id, name, dob FROM users ORDER BY id`
-    rows, err := r.db.QueryContext(ctx, query)
+func (r *UserRepository) List(ctx context.Context, limit, offset int) ([]*User, int, error) {
+    // get total count
+    var total int
+    countQ := `SELECT COUNT(*) FROM users`
+    if err := r.db.QueryRowContext(ctx, countQ).Scan(&total); err != nil {
+        return nil, 0, err
+    }
+
+    query := `SELECT id, name, dob FROM users ORDER BY id LIMIT $1 OFFSET $2`
+    rows, err := r.db.QueryContext(ctx, query, limit, offset)
     if err != nil {
-        return nil, err
+        return nil, 0, err
     }
     defer rows.Close()
     var users []*User
     for rows.Next() {
         var u User
         if err := rows.Scan(&u.ID, &u.Name, &u.DOB); err != nil {
-            return nil, err
+            return nil, 0, err
         }
         users = append(users, &u)
     }
-    return users, nil
+    return users, total, nil
 }

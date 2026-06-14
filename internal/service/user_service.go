@@ -57,7 +57,45 @@ func (s *UserService) Delete(ctx context.Context, id int64) error {
 }
 
 func (s *UserService) List(ctx context.Context) ([]*repository.User, error) {
-    return s.repo.List(ctx)
+    // backward compatible default: return first 100
+    users, _, err := s.repo.List(ctx, 100, 0)
+    return users, err
+}
+
+type ListResult struct {
+    Users      []*repository.User
+    Total      int
+    Page       int
+    Size       int
+    TotalPages int
+}
+
+func (s *UserService) ListPaged(ctx context.Context, page, size int) (*ListResult, error) {
+    if page < 1 {
+        page = 1
+    }
+    if size <= 0 {
+        size = 10
+    }
+    if size > 100 {
+        size = 100
+    }
+    offset := (page - 1) * size
+    users, total, err := s.repo.List(ctx, size, offset)
+    if err != nil {
+        return nil, err
+    }
+    totalPages := 0
+    if total > 0 {
+        totalPages = (total + size - 1) / size
+    }
+    return &ListResult{
+        Users:      users,
+        Total:      total,
+        Page:       page,
+        Size:       size,
+        TotalPages: totalPages,
+    }, nil
 }
 
 func calculateAge(dob time.Time) int {

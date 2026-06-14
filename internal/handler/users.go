@@ -106,14 +106,34 @@ func (h *UserHandler) Delete(c fiber.Ctx) error {
 }
 
 func (h *UserHandler) List(c fiber.Ctx) error {
-    users, err := h.svc.List(context.Background())
+    // parse pagination params: ?page=1&size=10
+    pageStr := c.Query("page", "1")
+    sizeStr := c.Query("size", "10")
+    page, err := strconv.Atoi(pageStr)
+    if err != nil || page < 1 {
+        page = 1
+    }
+    size, err := strconv.Atoi(sizeStr)
+    if err != nil || size <= 0 {
+        size = 10
+    }
+    res, err := h.svc.ListPaged(context.Background(), page, size)
     if err != nil {
         return HandleError(c, h.logger, err)
     }
     var out []userResponse
-    for _, u := range users {
+    for _, u := range res.Users {
         age := service.CalculateAge(u.DOB)
         out = append(out, userResponse{ID: u.ID, Name: u.Name, DOB: u.DOB.Format("2006-01-02"), Age: age})
     }
-    return c.JSON(out)
+    resp := fiber.Map{
+        "data": out,
+        "meta": fiber.Map{
+            "page":        res.Page,
+            "size":        res.Size,
+            "total":       res.Total,
+            "total_pages": res.TotalPages,
+        },
+    }
+    return c.JSON(resp)
 }
