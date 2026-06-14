@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/vendor
+**/.venv
+**/.env
+**/bin
+**/build
+**/*.log
+.DS_Store
+.gitignore
+Dockerfile
+docker-compose.yml
