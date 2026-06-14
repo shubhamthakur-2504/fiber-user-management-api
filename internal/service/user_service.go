@@ -99,16 +99,20 @@ func (s *UserService) ListPaged(ctx context.Context, page, size int) (*ListResul
 }
 
 func calculateAge(dob time.Time) int {
-    now := time.Now()
+    return calculateAgeAt(dob, time.Now())
+}
+
+// CalculateAge returns the age for a given date of birth.
+func CalculateAge(dob time.Time) int { return calculateAge(dob) }
+
+// calculateAgeAt computes age given a specific "now" time. Unexported helper
+// used to make age computation testable.
+func calculateAgeAt(dob, now time.Time) int {
     age := now.Year() - dob.Year()
-    // adjust if birthday hasn't occurred yet
     if now.Month() < dob.Month() || (now.Month() == dob.Month() && now.Day() < dob.Day()) {
         age--
     }
     return age
 }
-
-// CalculateAge returns the age for a given date of birth.
-func CalculateAge(dob time.Time) int { return calculateAge(dob) }
 
 // service uses standardized errors from internal/models
