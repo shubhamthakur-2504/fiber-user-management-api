@@ -23,3 +23,12 @@ RETURNING id, name, dob;
 -- name: DeleteUser :exec
 DELETE FROM users
 WHERE id = $1;
+
+-- name: CountUsers :one
+SELECT COUNT(*) FROM users;
+
+-- name: ListUsers :many
+SELECT id, name, dob
+FROM users
+ORDER BY id
+LIMIT $1 OFFSET $2;
