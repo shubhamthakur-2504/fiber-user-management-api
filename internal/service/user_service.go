@@ -26,34 +26,58 @@ func NewUserService(r *repository.UserRepository, l *zap.SugaredLogger) *UserSer
 }
 
 func (s *UserService) Create(ctx context.Context, name string, dob time.Time) (*repository.User, error) {
-    // basic validation
-    if name == "" {
-        return nil, models.ErrInvalidInput
-    }
-    return s.repo.Create(ctx, name, dob)
+	// basic validation
+	if name == "" {
+		return nil, models.ErrInvalidInput
+	}
+	s.logger.Infow("creating user", "name", name, "dob", dob.Format("2006-01-02"))
+	user, err := s.repo.Create(ctx, name, dob)
+	if err != nil {
+		s.logger.Errorw("failed to create user", "error", err, "name", name)
+		return nil, err
+	}
+	s.logger.Infow("user created successfully", "id", user.ID)
+	return user, nil
 }
 
 func (s *UserService) GetByID(ctx context.Context, id int64) (*repository.User, int, error) {
-    u, err := s.repo.GetByID(ctx, id)
-    if errors.Is(err, models.ErrNotFound) {
-        return nil, 0, nil
-    }
-    if err != nil {
-        return nil, 0, err
-    }
-    age := calculateAge(u.DOB)
-    return u, age, nil
+	s.logger.Infow("fetching user by id", "id", id)
+	u, err := s.repo.GetByID(ctx, id)
+	if errors.Is(err, models.ErrNotFound) {
+		s.logger.Warnw("user not found", "id", id)
+		return nil, 0, nil
+	}
+	if err != nil {
+		s.logger.Errorw("failed to fetch user", "error", err, "id", id)
+		return nil, 0, err
+	}
+	age := calculateAge(u.DOB)
+	return u, age, nil
 }
 
 func (s *UserService) Update(ctx context.Context, id int64, name string, dob time.Time) (*repository.User, error) {
-    if name == "" {
-        return nil, models.ErrInvalidInput
-    }
-    return s.repo.Update(ctx, id, name, dob)
+	if name == "" {
+		return nil, models.ErrInvalidInput
+	}
+	s.logger.Infow("updating user", "id", id, "name", name, "dob", dob.Format("2006-01-02"))
+	user, err := s.repo.Update(ctx, id, name, dob)
+	if err != nil {
+		s.logger.Errorw("failed to update user", "error", err, "id", id)
+		return nil, err
+	}
+	s.logger.Infow("user updated successfully", "id", id)
+	return user, nil
 }
 
 func (s *UserService) Delete(ctx context.Context, id int64) error {
-    return s.repo.Delete(ctx, id)
+	s.logger.Infow("deleting user", "id", id)
+	err := s.repo.Delete(ctx, id)
+	if err != nil {
+		s.logger.Errorw("failed to delete user", "error", err, "id", id)
+		return err
+	}
+	s.logger.Infow("user deleted successfully", "id", id)
+	return nil
 }
 
 func (s *UserService) List(ctx context.Context) ([]*repository.User, error) {
